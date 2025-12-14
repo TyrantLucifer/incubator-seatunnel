@@ -62,11 +62,23 @@ public class FlinkSinkWriterContext implements SinkWriter.Context {
 
             if (runtimeContext != null && metricGroup != null) {
                 return new FlinkMetricContext(runtimeContext, metricGroup);
-            } else {
+            } else if (metricGroup != null) {
                 return new FlinkMetricContext(metricGroup);
+            } else {
+                throw new IllegalStateException(
+                        "Cannot create MetricsContext: both RuntimeContext and MetricGroup are null");
             }
         } catch (Exception e) {
-            return new FlinkMetricContext((MetricGroup) null);
+            log.warn(
+                    "Failed to create MetricsContext with RuntimeContext, falling back to MetricGroup only",
+                    e);
+            MetricGroup metricGroup = initContext.metricGroup();
+            if (metricGroup != null) {
+                return new FlinkMetricContext(metricGroup);
+            } else {
+                throw new IllegalStateException(
+                        "Cannot create MetricsContext: MetricGroup is null", e);
+            }
         }
     }
 
